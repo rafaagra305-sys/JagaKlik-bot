@@ -87,3 +87,11 @@ async def webhook(request: Request):
     async with ptb_app:
         await ptb_app.process_update(update)
     return {"ok": True}
+
+@app.post("/{full_path:path}")
+async def catch_all_webhook(full_path: str, request: Request):
+    data = await request.json()
+    update = Update.de_json(data, ptb_app.bot)
+    async with ptb_app:
+        await ptb_app.process_update(update)
+    return {"ok": True}
