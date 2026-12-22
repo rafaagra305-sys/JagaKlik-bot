@@ -7,37 +7,41 @@ from telegram.ext import Application, CommandHandler, MessageHandler, CallbackQu
 
 # Supaya Python bisa membaca scanner.py dan analyzer.py di folder luar
 sys.path.append(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-from scanner import scan_urls
+from scanner import extract_urls, check_whois, check_virustotal
 from analyzer import analyze_message
 
 TELEGRAM_BOT_TOKEN = os.environ.get("TELEGRAM_BOT_TOKEN")
 
 app = FastAPI()
-
-# Inisialisasi bot aplikasi Telegram
 ptb_app = Application.builder().token(TELEGRAM_BOT_TOKEN).build()
+
+def build_technical_reports(text: str) -> list[str]:
+    urls = extract_urls(text)
+    reports = []
+    for url in urls:
+        w = check_whois(url)
+        vt = check_virustotal(url)
+        reports.append(
+            f"URL: {url}\n"
+            f"- WHOIS ({w.get('domain', '-')}): {w.get('info', '-')}\n"
+            f"- VirusTotal: {vt.get('info', '-')}"
+        )
+    return reports
 
 async def start(update: Update, context: ContextTypes.DEFAULT_TYPE):
     await update.message.reply_text(
-        "Halo! Saya **JagaKlik**, asisten pengecek keamanan tautan dan pesan mencurigakan.\n\n"
-        "Silakan teruskan (Forward) pesan atau tempelkan link yang ingin Anda periksa ke chat ini.",
-        parse_mode="Markdown"
+        "Halo! Saya <b>JagaKlik</b>, asisten pengecek keamanan tautan dan pesan mencurigakan.\n\n"
+        "Silakan teruskan (<i>Forward</i>) pesan atau tempelkan link yang ingin Anda periksa ke chat ini.",
+        parse_mode="HTML"
     )
 
 async def handle_message(update: Update, context: ContextTypes.DEFAULT_TYPE):
     text = update.message.text or ""
-    if text.lower().strip() in ["hai", "halo", "tes", "p", "hi"]:
-        await update.message.reply_text(
-            "⚠️ Perhatian: Saya hanya dirancang untuk memeriksa isi pesan atau tautan (link) yang berpotensi penipuan.\n\n"
-            "Silakan teruskan pesan mencurigakan atau tempelkan tautan ke sini."
-        )
-        return
-
     status_msg = await update.message.reply_text("🔍 Sedang memindai tautan dan menganalisis pesan...")
     try:
-        scan_result = await asyncio.to_thread(scan_urls, text)
-        analysis = await asyncio.to_thread(analyze_message, text, scan_result)
-        
+        reports = await asyncio.to_thread(build_technical_reports, text)
+        analysis = await asyncio.to_thread(analyze_message, text, reports)
+
         keyboard = [
             [
                 InlineKeyboardButton("🛡️ Cara Blokir & Lapor Penipu", callback_data="lapor"),
@@ -45,8 +49,8 @@ async def handle_message(update: Update, context: ContextTypes.DEFAULT_TYPE):
             ]
         ]
         reply_markup = InlineKeyboardMarkup(keyboard)
-        await status_msg.edit_text(analysis, reply_markup=reply_markup)
-    except Exception as e:
+        await status_msg.edit_text(analysis, reply_markup=reply_markup, parse_mode="HTML")
+    except Exception:
         await status_msg.edit_text("Maaf, terjadi kendala saat memindai pesan. Silakan coba lagi sebentar lagi.")
 
 async def button_callback(update: Update, context: ContextTypes.DEFAULT_TYPE):
@@ -54,16 +58,18 @@ async def button_callback(update: Update, context: ContextTypes.DEFAULT_TYPE):
     await query.answer()
     if query.data == "lapor":
         await query.message.reply_text(
-            "🛡️ **Cara Blokir & Lapor Penipu:**\n"
+            "🛡️ <b>Cara Blokir & Lapor Penipu:</b>\n"
             "1. Jangan klik link atau instal file .apk apa pun.\n"
             "2. Blokir nomor pengirim di WhatsApp/Telegram.\n"
-            "3. Laporkan nomor rekening penipu ke cekrekening.id atau lapor tautan ke aduankonten.id."
+            "3. Laporkan nomor rekening penipu ke cekrekening.id atau tautan ke aduankonten.id.",
+            parse_mode="HTML"
         )
     elif query.data == "tips":
         await query.message.reply_text(
-            "📌 **Tips Cek Link Mandiri:**\n"
+            "📌 <b>Tips Cek Link Mandiri:</b>\n"
             "1. Perhatikan ejaan nama domain (misal: bca-id.xyz bukan bca.co.id).\n"
-            "2. Waspadai pesan yang mendesak waktu atau meminta kode OTP."
+            "2. Waspadai pesan yang mendesak waktu atau meminta kode OTP.",
+            parse_mode="HTML"
         )
 
 ptb_app.add_handler(CommandHandler("start", start))
