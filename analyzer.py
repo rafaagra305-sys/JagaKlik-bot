@@ -1,8 +1,12 @@
 import os
 import time
 from google import genai
+from google.genai import types
 
-client = genai.Client(api_key=os.getenv("GEMINI_API_KEY"))
+client = genai.Client(
+    api_key=GEMINI_API_KEY,
+    http_options=types.HttpOptions(api_version="v1beta")
+)
 
 SYSTEM_INSTRUCTION = """
 Anda adalah JagaKlik, asisten keamanan digital yang ramah dan mudah dipahami masyarakat umum (termasuk orang tua).
