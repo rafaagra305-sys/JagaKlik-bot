@@ -36,8 +36,7 @@ def analyze_message(user_text: str, technical_reports: list[str]) -> str:
         f"Berikan analisis lengkap sesuai format:"
     )
 
-    models_to_try = ["gemini-3.5-flash-lite", "gemini-2.5-flash-lite", "gemini-3-flash-preview"]
-
+    models_to_try = ["gemini-2.5-flash", "gemini-2.5-flash-lite", "gemini-2.0-flash"]
     for model_name in models_to_try:
         try:
             response = client.models.generate_content(
@@ -47,6 +46,7 @@ def analyze_message(user_text: str, technical_reports: list[str]) -> str:
             return response.text.strip()
         except Exception as e:
             err_msg = str(e)
+            print(f"[JagaKlik] Error model {model_name}: {err_msg}")
             if "503" in err_msg or "429" in err_msg or "UNAVAILABLE" in err_msg:
                 time.sleep(1.5)
                 continue
