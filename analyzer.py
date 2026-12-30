@@ -1,7 +1,7 @@
 import os
 import time
 from google import genai
-from google.genai import types
+from google.genai import types  
 
 client = genai.Client(
     api_key=GEMINI_API_KEY,
@@ -40,7 +40,7 @@ def analyze_message(user_text: str, technical_reports: list[str]) -> str:
         f"Berikan analisis lengkap sesuai format:"
     )
 
-    models_to_try = ["gemini-2.5-flash", "gemini-2.5-flash-lite", "gemini-2.0-flash"]
+    models_to_try = ["gemini-2.5-flash", "gemini-2.5-flash-lite", "gemini-3.5-flash-lite"]
     for model_name in models_to_try:
         try:
             response = client.models.generate_content(
